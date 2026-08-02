@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>λ Leo.ai</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "firebase/app": "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js",
+        "firebase/auth": "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js"
+      }
+    }
+  </script>
+
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('leo_theme') || 'cosmic';
+      const savedAccent = localStorage.getItem('leo_accent') || '#6366f1';
+      const root = document.documentElement;
+      root.style.setProperty('--accent', savedAccent);
+      if (savedTheme === 'light') {
+        root.style.setProperty('--bg-primary', '#f0f4ff');
+        root.style.setProperty('--text', '#1a1a2e');
+        root.style.setProperty('--muted', '#4a4a6a');
+        root.style.setProperty('--border', 'rgba(0,0,0,0.08)');
+      }
+    })();
+  </script>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== SKY ===== -->
+  <div id="sky"></div>
+
+  <!-- ===== AUTH ===== -->
+  <div id="auth-screen">
+    <div class="auth-container">
+      <div class="auth-logo">λ Leo.ai</div>
+      <p class="auth-sub">Engineering AI Assistant</p>
+      <div id="login-form">
+        <input type="email" id="login-email" placeholder="Email" autocomplete="email" />
+        <input type="password" id="login-password" placeholder="Password" autocomplete="current-password" />
+        <button id="login-btn"><i class="fas fa-sign-in-alt"></i> Log In</button>
+        <p class="auth-toggle">Don't have an account? <a href="#" id="show-signup">Sign Up</a></p>
+      </div>
+      <div id="signup-form" style="display:none;">
+        <input type="email" id="signup-email" placeholder="Email" autocomplete="email" />
+        <input type="password" id="signup-password" placeholder="Password" autocomplete="new-password" />
+        <button id="signup-btn"><i class="fas fa-user-plus"></i> Sign Up</button>
+        <p class="auth-toggle">Already have an account? <a href="#" id="show-login">Log In</a></p>
+      </div>
+      <div id="auth-error" class="auth-error hidden"></div>
+    </div>
+  </div>
+
+  <!-- ===== OVERLAY ===== -->
+  <div class="overlay hidden" id="overlay"></div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input placeholder="Search chats..." id="search-history" />
+    </div>
+    <div class="history-group">
+      <p class="group-title">Recent</p>
+      <div id="history-list">
+        <div class="history-item"><i class="fas fa-inbox"></i> No chats yet</div>
+      </div>
+    </div>
+    <div class="sidebar-footer" id="profile-btn">
+      <img src="https://ui-avatars.com/api/?name=User&background=6366F1&color=fff" class="avatar" id="avatar-img" />
+      <div>
+        <div class="username" id="sidebar-username">User</div>
+        <div class="useremail" id="sidebar-email">user@leo.ai</div>
+      </div>
+      <i class="fas fa-ellipsis-v dots"></i>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CHAT ===== -->
+  <main class="main" id="main-app" style="display:none;">
+    <div class="chat-panel" style="flex:1;border:none;">
+      <header class="topbar">
+        <button class="hamburger" id="hamburger"><i class="fas fa-bars"></i></button>
+        <div class="logo">λ Leo.ai</div>
+        <div class="topbar-actions">
+          <button id="speak-toggle" onclick="window.toggleAutoSpeak()" title="Toggle auto-speak">
+            <i class="fas fa-volume-up"></i>
+          </button>
+          <button class="new-btn" id="new-chat"><i class="fas fa-plus"></i></button>
+        </div>
+      </header>
+
+      <div class="chat-body" id="chat-body">
+        <div id="messages">
+          <div class="welcome">
+            <div class="logo-icon">λ</div>
+            <h2>Ask Leo anything</h2>
+            <p>Engineering · Physics · 3D</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div class="input-box">
+          <input id="prompt" placeholder="Type a message or tap the mic..." />
+          <button id="mic-btn"><i class="fas fa-microphone"></i></button>
+          <button id="send-btn"><i class="fas fa-arrow-up"></i></button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== SETTINGS ===== -->
+  <div class="settings-page hidden" id="settings-page">
+    <div id="settings-main">
+      <header class="settings-header">
+        <div></div>
+        <h2><i class="fas fa-cog"></i> Settings</h2>
+        <button onclick="window.closeSettings()"><i class="fas fa-times"></i></button>
+      </header>
+      <div class="settings-group">
+        <p class="group-title">Profile</p>
+        <div class="setting-item" data-page="account">
+          <span><i class="fas fa-user-circle"></i> Account</span>
+          <i class="fas fa-chevron-right"></i>
+        </div>
+        <div class="setting-item" data-page="data">
+          <span><i class="fas fa-database"></i> Data</span>
+          <i class="fas fa-chevron-right"></i>
+        </div>
+      </div>
+      <div class="settings-group">
+        <p class="group-title">App</p>
+        <div class="setting-item" data-page="language">
+          <span><i class="fas fa-globe"></i> Language</span>
+          <span>English <i class="fas fa-chevron-right"></i></span>
+        </div>
+        <div class="setting-item" data-page="theme">
+          <span><i class="fas fa-moon"></i> Theme</span>
+          <span>Cosmic <i class="fas fa-chevron-right"></i></span>
+        </div>
+      </div>
+      <div class="logout-btn" id="logout-btn">
+        <i class="fas fa-sign-out-alt"></i> Log out
+      </div>
+    </div>
+
+    <div id="settings-sub" class="hidden">
+      <header class="settings-header">
+        <button id="sub-back"><i class="fas fa-arrow-left"></i></button>
+        <h2 id="sub-title">Sub Page</h2>
+        <div></div>
+      </header>
+      <div id="sub-content" style="padding:20px;color:var(--text);"></div>
+    </div>
+  </div>
+
+  <!-- ===== LOGOUT MODAL ===== -->
+  <div id="logout-modal" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3><i class="fas fa-exclamation-triangle"></i> Log out</h3>
+      <p>Are you sure you want to log out?</p>
+      <div class="modal-actions">
+        <button id="logout-cancel">Cancel</button>
+        <button id="logout-confirm" class="danger">Log out</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
